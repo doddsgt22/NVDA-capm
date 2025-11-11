@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NVDA CAPM Calculator</title>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- MathJax for Equations -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async
+      src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f9;
+            color: #333;
+        }
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        h1, h2 {
+            color: #004d40;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 10px;
+        }
+        .input-group, .fixed-data-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            background-color: #00796b;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #004d40;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border: 2px solid #004d40;
+            background-color: #e0f2f1;
+            border-radius: 4px;
+            font-size: 1.1em;
+            font-weight: bold;
+        }
+        canvas {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+    <h1>NVIDIA (NVDA) Required Rate of Return Calculator (CAPM)</h1>
+
+    <h2>CAPM Parameters</h2>
+    <div class="fixed-data-group">
+        <label>Stock Symbol:</label>
+        <strong>NVDA</strong>
+    </div>
+    <div class="fixed-data-group">
+        <label>Stock Beta (\\(\\beta\\)):</label>
+        <strong id="beta">2.27</strong>
+    </div>
+    <div class="fixed-data-group">
+        <label>Risk-Free Rate (\\(R_f\\) – US 10-Yr Treasury):</label>
+        <strong id="risk-free-rate">4.13%</strong>
+    </div>
+    <div class="fixed-data-group">
+        <label>P/E Ratio (Informational):</label>
+        <strong>54.71</strong>
+    </div>
+
+    <div class="input-group">
+        <label for="market-return">Expected Market Return (\\(R_m\\)) (%):</label>
+        <input type="number" id="market-return" value="9.5" placeholder="Enter percentage, e.g., 9.5" step="0.01">
+    </div>
+
+    <button onclick="calculateCAPM()">Calculate Required Return (\\(R_i\\))</button>
+
+    <h2>Calculation Result</h2>
+    <div id="capm-result" class="result">
+        Enter the Expected Market Return and click "Calculate" to see the result.
+    </div>
+
+    <hr>
+
+    <h2>Annual Revenue & Net Income (USD Billions)</h2>
+    <canvas id="financialChart"></canvas>
+</div>
+
+<script>
+    // CAPM Formula: Ri = Rf + Beta * (Rm - Rf)
+    function calculateCAPM() {
+        const marketReturnInput = document.getElementById('market-return').value;
+        if (marketReturnInput === "" || isNaN(marketReturnInput)) {
+            document.getElementById('capm-result').innerHTML = 
+                "⚠️ Please enter a valid number for Expected Market Return.";
+            return;
+        }
+
+        const Rf_percent = 4.13;
+        const Beta = 2.27;
+        const Rm_percent = parseFloat(marketReturnInput);
+
+        const Rf = Rf_percent / 100;
+        const Rm = Rm_percent / 100;
+        const marketRiskPremium = Rm - Rf;
+        const Ri = Rf + Beta * marketRiskPremium;
+
+        const Ri_percent = (Ri * 100).toFixed(2);
+
+        const resultHtml = `
+            <p><strong>Calculated Required Rate of Return (\\(R_i\\)):</strong> ${Ri_percent}%</p>
+            <p><strong>Breakdown:</strong></p>
+            <ul>
+                <li>Risk-Free Rate (\\(R_f\\)): ${Rf_percent.toFixed(2)}%</li>
+                <li>Expected Market Return (\\(R_m\\)): ${Rm_percent.toFixed(2)}%</li>
+                <li>Market Risk Premium (\\(R_m - R_f\\)): ${(marketRiskPremium * 100).toFixed(2)}%</li>
+                <li>Stock Beta (\\(\\beta\\)): ${Beta.toFixed(2)}</li>
+                <li>Required Return (\\(R_i\\)) = ${Rf_percent.toFixed(2)}% + ${Beta.toFixed(2)} × ${(marketRiskPremium * 100).toFixed(2)}% = <strong>${Ri_percent}%</strong></li>
+            </ul>
+        `;
+        document.getElementById('capm-result').innerHTML = resultHtml;
+        MathJax.typesetPromise(); // re-render math
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        calculateCAPM();
+
+        // Static demo chart (Revenue & Net Income)
+        const ctx = document.getElementById('financialChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['2020', '2021', '2022', '2023', '2024'],
+                datasets: [
+                    { label: 'Revenue ($B)', data: [10.9, 16.7, 27.0, 44.9, 60.9],
+                      backgroundColor: 'rgba(0, 121, 107, 0.6)' },
+                    { label: 'Net Income ($B)', data: [3.0, 4.3, 9.8, 16.6, 29.8],
+                      backgroundColor: 'rgba(0, 77, 64, 0.8)' }
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: { y: { beginAtZero: true } },
+                plugins: {
+                    title: { display: true, text: 'NVIDIA Financials (Estimated)', color: '#004d40', font: { size: 18 } },
+                    legend: { position: 'top' }
+                }
+            }
+        });
+    });
+</script>
+</body>
+</html>
